@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UPTIME — Website Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --green: #00ff88;
+    --red: #ff3366;
+    --yellow: #ffcc00;
+    --blue: #4488ff;
+    --muted: #444466;
+    --text: #e0e0f0;
+    --text-dim: #6666aa;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-display: 'Syne', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid noise background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 32px 0 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 28px;
+    letter-spacing: -1px;
+    color: var(--green);
+    text-shadow: 0 0 30px rgba(0,255,136,0.4);
+  }
+  .logo span { color: var(--text-dim); font-weight: 400; }
+
+  .live-badge {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 2px;
+  }
+  .pulse {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.5; transform: scale(1.4); }
+  }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 36px 0;
+  }
+  .stat {
+    background: var(--surface);
+    padding: 20px 24px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-dim); }
+  .stat-value { font-family: var(--font-display); font-weight: 800; font-size: 32px; }
+  .stat-value.green { color: var(--green); text-shadow: 0 0 20px rgba(0,255,136,0.3); }
+  .stat-value.red   { color: var(--red);   text-shadow: 0 0 20px rgba(255,51,102,0.3); }
+  .stat-value.blue  { color: var(--blue); }
+  .stat-value.yellow{ color: var(--yellow); }
+
+  /* ── Site cards ── */
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+
+  .sites-grid {
+    display: flex; flex-direction: column; gap: 8px;
+    margin-bottom: 40px;
+  }
+
+  .site-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 22px;
+    display: grid;
+    grid-template-columns: 16px 1fr auto auto auto;
+    align-items: center;
+    gap: 16px;
+    transition: border-color .2s, transform .2s;
+    animation: slideIn .4s ease both;
+  }
+  .site-card:hover {
+    border-color: var(--muted);
+    transform: translateX(3px);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .site-card.up   { border-left: 3px solid var(--green); }
+  .site-card.down { border-left: 3px solid var(--red); animation: shake .3s ease; }
+  .site-card.unknown { border-left: 3px solid var(--muted); }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25%      { transform: translateX(-4px); }
+    75%      { transform: translateX(4px); }
+  }
+
+  .status-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .up   .status-dot { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+  .down .status-dot { background: var(--red);   box-shadow: 0 0 8px var(--red); }
+  .unknown .status-dot { background: var(--muted); }
+
+  .site-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .site-name { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .site-url  { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .site-error { font-size: 11px; color: var(--red); }
+
+  .badge {
+    font-size: 11px; font-weight: 500;
+    padding: 4px 10px; border-radius: 20px;
+    white-space: nowrap;
+  }
+  .badge-up      { background: rgba(0,255,136,.1);  color: var(--green); border: 1px solid rgba(0,255,136,.2); }
+  .badge-down    { background: rgba(255,51,102,.1); color: var(--red);   border: 1px solid rgba(255,51,102,.2); }
+  .badge-code    { background: rgba(68,136,255,.1); color: var(--blue);  border: 1px solid rgba(68,136,255,.2); }
+  .badge-latency { background: transparent; color: var(--text-dim); font-size: 10px; }
+
+  /* ── Log feed ── */
+  .log-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 40px;
+  }
+  .log-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .log-header-title { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-dim); }
+  .log-body { max-height: 240px; overflow-y: auto; }
+  .log-body::-webkit-scrollbar { width: 4px; }
+  .log-body::-webkit-scrollbar-track { background: var(--surface); }
+  .log-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .log-row {
+    display: grid;
+    grid-template-columns: 130px 24px 1fr 80px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 20px;
+    border-bottom: 1px solid rgba(30,30,46,.5);
+    font-size: 12px;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .log-row:last-child { border-bottom: none; }
+  .log-time { color: var(--text-dim); }
+  .log-name { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-status.ok   { color: var(--green); }
+  .log-status.fail { color: var(--red); }
+  .log-latency { text-align: right; color: var(--text-dim); }
+
+  .log-icon { font-size: 14px; }
+
+  /* ── Footer ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--text-dim);
+    margin-bottom: 20px;
+  }
+
+  .last-check { color: var(--text-dim); }
+  .interval-badge {
+    background: rgba(68,136,255,.1);
+    color: var(--blue);
+    border: 1px solid rgba(68,136,255,.2);
+    padding: 4px 12px; border-radius: 20px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .site-card { grid-template-columns: 10px 1fr auto; }
+    .badge-code, .badge-latency { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">UP<span>/</span>TIME</div>
+    <div class="live-badge">
+      <div class="pulse"></div>
+      <span id="live-label">Live monitoring</span>
+    </div>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-label">Sites Online</div>
+      <div class="stat-value green" id="stat-up">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Sites Down</div>
+      <div class="stat-value red" id="stat-down">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Avg Latency</div>
+      <div class="stat-value blue" id="stat-latency">— ms</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Total Checks</div>
+      <div class="stat-value yellow" id="stat-checks">0</div>
+    </div>
+  </div>
+
+  <p class="section-title">Monitored Sites</p>
+  <div class="sites-grid" id="sites-grid"></div>
+
+  <div class="log-panel">
+    <div class="log-header">
+      <div class="log-header-title">Recent Checks</div>
+      <div id="log-count" style="font-size:11px;color:var(--text-dim)">0 events</div>
+    </div>
+    <div class="log-body" id="log-body"></div>
+  </div>
+
+  <footer>
+    <span class="last-check">Last check: <span id="last-check-time">—</span></span>
+    <span class="interval-badge" id="interval-label">interval: —</span>
+  </footer>
+
+</div>
+
+<script>
+// ── Demo data (replace with fetch("../logs/history.json") in production) ──
+const DEMO_SITES = [
+  { name: "My Production API",  url: "https://api.example.com/health",   ok: true,  status: 200, latency_ms: 143 },
+  { name: "Main Website",       url: "https://example.com",              ok: false, status: 503, latency_ms: null, error: "HTTP 503 Service Unavailable" },
+  { name: "Staging Server",     url: "https://staging.example.com",      ok: true,  status: 200, latency_ms: 89  },
+  { name: "Google (sanity)",    url: "https://www.google.com",           ok: true,  status: 200, latency_ms: 34  },
+];
+
+const INTERVAL = 60;
+let totalChecks = 0;
+let logEvents   = [];
+
+// ── Simulate periodic checks ──────────────────────────────────────────────
+function simulateCheck() {
+  // Randomly flip staging down occasionally for demo
+  DEMO_SITES.forEach(s => {
+    if (s.name === "Staging Server") {
+      s.ok = Math.random() > 0.2;
+      s.latency_ms = s.ok ? Math.floor(60 + Math.random() * 80) : null;
+      s.status     = s.ok ? 200 : 500;
+      s.error      = s.ok ? undefined : "HTTP 500 Internal Server Error";
+    }
+    if (s.name === "My Production API") {
+      s.latency_ms = Math.floor(100 + Math.random() * 100);
+    }
+  });
+
+  totalChecks += DEMO_SITES.length;
+  DEMO_SITES.forEach(s => {
+    logEvents.unshift({
+      ts: new Date().toLocaleTimeString(),
+      name: s.name,
+      ok: s.ok,
+      status: s.status,
+      latency_ms: s.latency_ms,
+    });
+  });
+  logEvents = logEvents.slice(0, 50);
+
+  render();
+}
+
+// ── Render ────────────────────────────────────────────────────────────────
+function render() {
+  const up      = DEMO_SITES.filter(s => s.ok).length;
+  const down    = DEMO_SITES.filter(s => !s.ok).length;
+  const latencies = DEMO_SITES.filter(s => s.latency_ms).map(s => s.latency_ms);
+  const avgLat  = latencies.length ? Math.round(latencies.reduce((a,b)=>a+b,0)/latencies.length) : null;
+
+  document.getElementById("stat-up").textContent      = up;
+  document.getElementById("stat-down").textContent    = down;
+  document.getElementById("stat-latency").textContent = avgLat ? `${avgLat} ms` : "— ms";
+  document.getElementById("stat-checks").textContent  = totalChecks;
+  document.getElementById("last-check-time").textContent = new Date().toLocaleTimeString();
+  document.getElementById("interval-label").textContent  = `interval: ${INTERVAL}s`;
+
+  // Sites
+  const grid = document.getElementById("sites-grid");
+  grid.innerHTML = DEMO_SITES.map(s => `
+    <div class="site-card ${s.ok ? 'up' : 'down'}">
+      <div class="status-dot"></div>
+      <div class="site-info">
+        <div class="site-name">${s.name}</div>
+        <div class="site-url">${s.url}${s.error ? ` — <span class="site-error">${s.error}</span>` : ''}</div>
+      </div>
+      <span class="badge badge-code">${s.status || 'ERR'}</span>
+      <span class="badge badge-latency">${s.latency_ms ? s.latency_ms+'ms' : '—'}</span>
+      <span class="badge ${s.ok ? 'badge-up' : 'badge-down'}">${s.ok ? '● UP' : '● DOWN'}</span>
+    </div>
+  `).join('');
+
+  // Log
+  const logBody = document.getElementById("log-body");
+  logBody.innerHTML = logEvents.map(e => `
+    <div class="log-row">
+      <span class="log-time">${e.ts}</span>
+      <span class="log-icon">${e.ok ? '🟢' : '🔴'}</span>
+      <span class="log-name">${e.name}</span>
+      <span class="log-latency">${e.latency_ms ? e.latency_ms+'ms' : '—'}</span>
+    </div>
+  `).join('');
+  document.getElementById("log-count").textContent = `${logEvents.length} events`;
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────
+simulateCheck();
+setInterval(simulateCheck, INTERVAL * 1000);
+
+// ── In production: load real data ─────────────────────────────────────────
+// async function loadHistory() {
+//   const res  = await fetch("../logs/history.json");
+//   const data = await res.json();
+//   // process and render ...
+// }
+// setInterval(loadHistory, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# ──────────────────────────────────────────────
+#  Website Monitor — Configuration
+# ──────────────────────────────────────────────
+
+# How often to check (seconds)
+interval_seconds: 60
+
+# ── Sites to monitor ────────────────────────────
+sites:
+  - name: "My Production API"
+    url: "https://api.example.com/health"
+    timeout: 10
+
+  - name: "Main Website"
+    url: "https://example.com"
+    timeout: 15
+
+  - name: "Staging Server"
+    url: "https://staging.example.com"
+    timeout: 10
+
+  - name: "Google (sanity check)"
+    url: "https://www.google.com"
+    timeout: 5
+
+# ── Email Alerts ────────────────────────────────
+email:
+  enabled: false
+  smtp_host: "smtp.gmail.com"
+  smtp_port: 465
+  from: "alerts@yourdomain.com"  
+  to: "you@yourdomain.com"
+  username: "alerts@yourdomain.com"  #preferably use a dedicated email for alerts
+  password: "your_app_password"     # Use Gmail App Password
+
+# ── Telegram Alerts ─────────────────────────────
+telegram:
+  enabled: false
+  token: "YOUR_BOT_TOKEN"           
+  chat_id: "YOUR_CHAT_ID"           
+
+# ── Discord Alerts ──────────────────────────────
+discord:
+  enabled: false
+  webhook_url: "https://discord.com/api/webhooks/YOUR_WEBHOOK"
